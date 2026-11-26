@@ -1,0 +1,309 @@
+import os
+import joblib
+import numpy as np
+import pandas as pd
+import streamlit as st
+
+# Sayfa Yapılandırması
+st.set_page_config(
+    page_title="Yapay Zeka Araç & Verimlilik Danışmanı",
+    page_icon="🤖",
+    layout="wide",
+    initial_sidebar_state="expanded"
+)
+
+# Projeksiyon Sunumu İçin Açık Tema & Büyük Yazı Tipi CSS Stili
+st.markdown(
+    """
+    <style>
+    /* Ana arka plan ve metin rengi zorlaması */
+    .stApp {
+        background-color: #ffffff;
+        color: #111827;
+    }
+    section[data-testid="stSidebar"] {
+        background-color: #f4f6f9;
+    }
+    /* Genel metin ve etiket boyutları */
+    html, body, [class*="css"] {
+        font-size: 18px !important;
+        color: #111827 !important;
+    }
+    h1 {
+        font-size: 2.3rem !important;
+        font-weight: 800 !important;
+        color: #0f172a !important;
+    }
+    h2, h3 {
+        font-size: 1.55rem !important;
+        font-weight: 700 !important;
+        color: #1e293b !important;
+    }
+    /* Sol menü etiketleri */
+    section[data-testid="stSidebar"] label {
+        font-size: 1.08rem !important;
+        font-weight: 600 !important;
+        color: #1e293b !important;
+    }
+    /* Üst metrik kartları */
+    div[data-testid="stMetric"] {
+        background-color: #f8fafc;
+        border: 1px solid #cbd5e1;
+        border-radius: 12px;
+        padding: 16px 20px;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+    }
+    div[data-testid="stMetricLabel"] {
+        font-size: 1.05rem !important;
+        font-weight: 600 !important;
+        color: #475569 !important;
+    }
+    div[data-testid="stMetricValue"] {
+        font-size: 1.9rem !important;
+        font-weight: 800 !important;
+        color: #0f172a !important;
+    }
+    /* Tablo yazıları */
+    div[data-testid="stDataFrame"] {
+        font-size: 1.05rem !important;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True
+)
+
+BASE_DIR = r"D:\Python\YZ"
+MODEL_PATH = os.path.join(BASE_DIR, "best_ai_recommendation_model.joblib")
+DATA_PATH = os.path.join(BASE_DIR, "AI_Usage_Synthetic_13000.csv")
+
+@st.cache_resource
+def load_assets():
+    bundle = joblib.load(MODEL_PATH)
+    df = pd.read_csv(DATA_PATH)
+    pair_stats = (
+        df.groupby(["AI_Purpose", "AI_Tool"])[
+            ["Productivity_Score", "Accuracy_Rating", "Satisfaction_Score", "Time_Saved_Hours_Per_Week"]
+        ]
+        .mean()
+        .to_dict(orient="index")
+    )
+    return bundle["pipeline"], bundle["label_encoder"], df, pair_stats
+
+try:
+    pipeline, le, df, pair_stats = load_assets()
+except Exception as e:
+    st.error(
+        f"Model veya 13.000 satırlık veri seti yüklenemedi. "
+        f"Lütfen önce veri_guncelle.py ve model_karsilastirma.py dosyalarını çalıştırın.\nHata: {e}"
+    )
+    st.stop()
+
+USER_TYPE_MAP = {"Öğrenci": "Student", "Profesyonel / Çalışan": "Professional"}
+GENDER_MAP = {"Erkek": "Male", "Kadın": "Female", "Diğer": "Other"}
+EDU_MAP = {
+    "Lise": "High School",
+    "Üniversite (Devam Ediyor)": "Undergraduate",
+    "Lisans Mezunu": "Bachelor's",
+    "Yüksek Lisans": "Master's",
+    "Doktora": "PhD",
+    "Ön Lisans / Sertifika": "Diploma"
+}
+PURPOSE_MAP = {
+    "Kodlama & Yazılım": "Coding",
+    "Görsel Üretimi (Tasarım / Thumbnail)": "Image Generation",
+    "Video Üretimi & Kurgu": "Video Generation",
+    "Ses & Müzik Üretimi": "Audio Production",
+    "Akademik Araştırma": "Research",
+    "Ders Çalışma & Sınav Hazırlık": "Studying",
+    "Metin Yazımı & Düzenleme": "Writing",
+    "İçerik Üretimi (Genel Sosyal Medya)": "Content Creation",
+    "Veri Analizi": "Data Analysis",
+    "Ofis & Raporlama İşleri": "Office Work",
+    "Müşteri Desteği": "Customer Support"
+}
+
+def build_profile_row(
+    user_type_en, gender_en, age, edu_en, tool_name, purpose_en,
+    ai_hours, monthly_cost, img_gen, aud_gen, vid_gen
+):
+    stats = pair_stats.get(
+        (purpose_en, tool_name),
+        {"Productivity_Score": 5.2, "Accuracy_Rating": 3.4, "Satisfaction_Score": 6.0, "Time_Saved_Hours_Per_Week": 5.0}
+    )
+
+    modality_count = int(img_gen == "Yes") + int(aud_gen == "Yes") + int(vid_gen == "Yes")
+    usage_factor = np.clip(ai_hours / 2.5, 0.45, 2.2)
+
+    est_time_saved = round(float(np.clip(stats["Time_Saved_Hours_Per_Week"] * usage_factor + 0.4 * modality_count, 0.5, 24.0)), 1)
+    est_productivity = round(float(np.clip(stats["Productivity_Score"] * (0.82 + 0.12 * usage_factor), 1.0, 10.0)), 1)
+    est_accuracy = int(np.clip(round(stats["Accuracy_Rating"]), 1, 5))
+
+    cost_effect = -0.025 * monthly_cost if user_type_en == "Student" else -0.008 * monthly_cost
+    est_satisfaction = int(np.clip(round(stats["Satisfaction_Score"] + cost_effect + 0.25), 1, 10))
+
+    default_profession = "Computer Science Student" if user_type_en == "Student" else "Content Creator"
+    default_income = 250 if user_type_en == "Student" else 3500
+    default_work_hours = 6.5 if user_type_en == "Student" else 8.0
+
+    row_dict = {
+        "Age": age,
+        "Gender": gender_en,
+        "Country": "United States",
+        "User_Type": user_type_en,
+        "Education_Level": edu_en,
+        "Profession": default_profession,
+        "Monthly_Income": default_income,
+        "AI_Tool": tool_name,
+        "AI_Purpose": purpose_en,
+        "AI_Usage_Hours_Per_Day": ai_hours,
+        "Monthly_AI_Cost": monthly_cost,
+        "Productivity_Score": est_productivity,
+        "Accuracy_Rating": est_accuracy,
+        "Satisfaction_Score": est_satisfaction,
+        "Time_Saved_Hours_Per_Week": est_time_saved,
+        "Work_or_Study_Hours_Per_Day": default_work_hours,
+        "Image_Gen_Usage": img_gen,
+        "Audio_Gen_Usage": aud_gen,
+        "Video_Gen_Usage": vid_gen
+    }
+
+    sample = pd.DataFrame([row_dict])
+    sample["Cost_Efficiency_Ratio"] = sample["Time_Saved_Hours_Per_Week"] / (sample["Monthly_AI_Cost"] + 1.0)
+    sample["AI_Dependency_Ratio"] = sample["AI_Usage_Hours_Per_Day"] / (sample["Work_or_Study_Hours_Per_Day"] + 0.1)
+    sample["Satisfaction_x_Accuracy"] = sample["Satisfaction_Score"] * sample["Accuracy_Rating"]
+    sample["Income_to_Cost_Ratio"] = sample["Monthly_AI_Cost"] / (sample["Monthly_Income"] + 1.0)
+    sample["Purpose_Tool_Pair"] = sample["AI_Purpose"] + "_" + sample["AI_Tool"]
+    sample["Modality_Count"] = modality_count
+    return sample
+
+# Üst Başlık
+st.title("🤖 Yapay Zeka Araç Öneri & Verimlilik Analiz Sistemi")
+st.markdown(
+    "Kullanıcı profilinizi, kullanım amacınızı ve içerik üretim tercihlerinizi belirleyin; "
+    "**13.000 kullanıcı verisiyle** eğitilen yapay zeka modelimiz en uygun aracı analiz etsin."
+)
+st.divider()
+
+# Sol Panel: Temel Kullanıcı Girdileri
+st.sidebar.header("📋 Kullanıcı Profili")
+
+user_type_tr = st.sidebar.selectbox("Kullanıcı Tipi", list(USER_TYPE_MAP.keys()))
+user_type_en = USER_TYPE_MAP[user_type_tr]
+
+gender_tr = st.sidebar.radio("Cinsiyet", ["Erkek", "Kadın", "Diğer"], horizontal=True)
+age = st.sidebar.slider("Yaş", 16, 65, 22 if user_type_en == "Student" else 30)
+edu_tr = st.sidebar.selectbox(
+    "Eğitim Durumu",
+    list(EDU_MAP.keys()),
+    index=1 if user_type_en == "Student" else 2
+)
+
+st.sidebar.header("⚙️ Yapay Zeka & İçerik Üretimi")
+
+ai_tool = st.sidebar.selectbox("Değerlendirilecek AI Aracı", sorted(df["AI_Tool"].unique()))
+purpose_tr = st.sidebar.selectbox("Ana Kullanım Amacı", list(PURPOSE_MAP.keys()))
+purpose_en = PURPOSE_MAP[purpose_tr]
+
+# Multimedya üretim onay kutuları
+st.sidebar.markdown("**Multimedya Üretim Kullanımı:**")
+c_img, c_aud, c_vid = st.sidebar.columns(3)
+use_img = "Yes" if c_img.checkbox("🎨 Görsel", value=(purpose_en == "Image Generation")) else "No"
+use_aud = "Yes" if c_aud.checkbox("🎵 Ses", value=(purpose_en == "Audio Production")) else "No"
+use_vid = "Yes" if c_vid.checkbox("🎬 Video", value=(purpose_en == "Video Generation")) else "No"
+
+ai_hours = st.sidebar.slider("Günlük AI Kullanımı (Saat)", 0.5, 10.0, 2.5, 0.5)
+monthly_cost = st.sidebar.select_slider(
+    "Aylık Bütçe ($)",
+    options=[0, 10, 20, 25, 30, 50, 100],
+    value=10 if user_type_en == "Student" else 20
+)
+
+# Seçili araç için tahmin
+X_input = build_profile_row(
+    user_type_en, GENDER_MAP[gender_tr], age, EDU_MAP[edu_tr],
+    ai_tool, purpose_en, ai_hours, monthly_cost, use_img, use_aud, use_vid
+)
+pred_idx = pipeline.predict(X_input)[0]
+pred_label = le.inverse_transform([pred_idx])[0]
+probs = pipeline.predict_proba(X_input)[0]
+prob_dict = dict(zip(le.classes_, probs))
+
+# Ana Ekran Metrik Kartları
+col1, col2, col3, col4 = st.columns(4)
+
+label_tr = {
+    "Yes": "Uygun / Tavsiye Edilir ✅",
+    "Maybe": "Orta / Koşullu ⚠️",
+    "No": "Uygun Değil ❌"
+}
+col1.metric("Sistem Kararı", label_tr[pred_label])
+col2.metric("Tavsiye Olasılığı", f"%{prob_dict['Yes']*100:.1f}")
+col3.metric("Haftalık Zaman Kazancı", f"{X_input['Time_Saved_Hours_Per_Week'].values[0]:.1f} Saat")
+col4.metric("Beklenen Verimlilik", f"{X_input['Productivity_Score'].values[0]:.1f} / 10")
+
+st.divider()
+
+# Orta Bölüm: Olasılık Dağılımı & Karar Ajanı
+left_col, right_col = st.columns([1, 1.4])
+
+with left_col:
+    st.subheader("📊 Karar Olasılık Dağılımı")
+    prob_df = pd.DataFrame({
+        "Karar": ["Tavsiye Edilir", "Orta / Kararsız", "Tavsiye Etmez"],
+        "Olasılık (%)": [prob_dict["Yes"] * 100, prob_dict["Maybe"] * 100, prob_dict["No"] * 100]
+    })
+    st.bar_chart(prob_df.set_index("Karar"), color="#1f6feb", height=360)
+
+with right_col:
+    st.subheader("🧠 Akıllı Öneri Ajanı: 13 AI Aracı Simülasyonu")
+    st.caption(f"**{user_type_tr}** profili, **{purpose_tr}** amacı ve **${monthly_cost}/ay** bütçe için tüm araçlar kıyaslandı:")
+
+    sim_results = []
+    yes_index = list(le.classes_).index("Yes")
+
+    for tool_candidate in sorted(df["AI_Tool"].unique()):
+        temp_X = build_profile_row(
+            user_type_en, GENDER_MAP[gender_tr], age, EDU_MAP[edu_tr],
+            tool_candidate, purpose_en, ai_hours, monthly_cost, use_img, use_aud, use_vid
+        )
+        yes_prob = pipeline.predict_proba(temp_X)[0][yes_index] * 100
+        sim_results.append({
+            "Yapay Zeka Aracı": tool_candidate,
+            "Tavsiye Olasılığı (%)": round(yes_prob, 1),
+            "Kazanç (Sa/Hafta)": temp_X["Time_Saved_Hours_Per_Week"].values[0],
+            "Verimlilik (/10)": temp_X["Productivity_Score"].values[0]
+        })
+
+    sim_df = pd.DataFrame(sim_results).sort_values(by="Tavsiye Olasılığı (%)", ascending=False)
+    best_tool = sim_df.iloc[0]["Yapay Zeka Aracı"]
+    best_tool_prob = sim_df.iloc[0]["Tavsiye Olasılığı (%)"]
+
+    if best_tool != ai_tool:
+        st.info(
+            f"💡 **Ajan Önerisi:** **{purpose_tr}** amacınız ve **${monthly_cost}** bütçeniz için "
+            f"**{ai_tool}** yerine **{best_tool}** kullanmanız önerilir "
+            f"(Tavsiye olasılığı: **%{best_tool_prob:.1f}**)."
+        )
+    else:
+        st.success(
+            f"🎯 **En Uygun Seçim:** **{ai_tool}**, mevcut profiliniz ve **{purpose_tr}** amacınız için "
+            f"en yüksek verimi (**%{best_tool_prob:.1f}**) sağlayan araçtır."
+        )
+
+    st.dataframe(sim_df, use_container_width=True, hide_index=True, height=340)
+
+# Alt Bölüm: Veri Seti İçgörüleri
+with st.expander("📈 Eğitim Veri Seti Özet İstatistikleri (13.000 Kullanıcı)"):
+    c1, c2 = st.columns(2)
+    reverse_purpose = {v: k for k, v in PURPOSE_MAP.items()}
+    df_tr = df.copy()
+    df_tr["Kullanım Amacı"] = df_tr["AI_Purpose"].map(reverse_purpose)
+
+    with c1:
+        st.write("**Kullanım Amacına Göre Ortalama Haftalık Zaman Kazancı (Saat)**")
+        purpose_stats = df_tr.groupby("Kullanım Amacı")["Time_Saved_Hours_Per_Week"].mean().sort_values(ascending=False)
+        st.bar_chart(purpose_stats, color="#0ea5e9")
+    with c2:
+        st.write("**13 AI Aracına Göre Ortalama Verimlilik Skoru (10 Üzerinden)**")
+        tool_stats = df_tr.groupby("AI_Tool")["Productivity_Score"].mean().sort_values(ascending=False)
+        st.bar_chart(tool_stats, color="#10b981")
