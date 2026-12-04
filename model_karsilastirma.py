@@ -30,7 +30,7 @@ warnings.filterwarnings("ignore")
 
 # 1. DİZİN VE DOSYA YOLLARI
 BASE_DIR = r"D:\Python\YZ"
-DATA_PATH = os.path.join(BASE_DIR, "AI_Usage_Synthetic_13000.csv")
+DATA_PATH = os.path.join(BASE_DIR, "AI_Usage_Synthetic_8500.csv")
 df = pd.read_csv(DATA_PATH)
 
 print(f"Veri Seti Yüklendi: {df.shape[0]} satır, {df.shape[1]} sütun\n")
@@ -40,7 +40,6 @@ df["Cost_Efficiency_Ratio"] = df["Time_Saved_Hours_Per_Week"] / (df["Monthly_AI_
 df["AI_Dependency_Ratio"] = df["AI_Usage_Hours_Per_Day"] / (df["Work_or_Study_Hours_Per_Day"] + 0.1)
 df["Satisfaction_x_Accuracy"] = df["Satisfaction_Score"] * df["Accuracy_Rating"]
 df["Income_to_Cost_Ratio"] = df["Monthly_AI_Cost"] / (df["Monthly_Income"] + 1.0)
-df["Purpose_Tool_Pair"] = df["AI_Purpose"] + "_" + df["AI_Tool"]
 df["Purpose_Tool_Pair"] = df["AI_Purpose"] + "_" + df["AI_Tool"]
 df["Modality_Count"] = (
     (df["Image_Gen_Usage"] == "Yes").astype(int)
@@ -60,7 +59,7 @@ y = le.transform(df["Would_Recommend"])
 cat_cols = X.select_dtypes(include="object").columns.tolist()
 num_cols = X.select_dtypes(exclude="object").columns.tolist()
 
-# Train / Test Bölünmesi (%80 Eğitim, %20 Test)
+# Train / Test Bölünmesi (%80 Eğitim, %20 Test -> 6.800 Eğitim / 1.700 Test)
 X_train, X_test, y_train, y_test = train_test_split(
     X, y, test_size=0.20, random_state=42, stratify=y
 )
@@ -144,7 +143,7 @@ fig, axes = plt.subplots(1, 3, figsize=(18, 5.5))
 
 # Grafik A: Model Doğruluk Karşılaştırması
 sns.barplot(data=results_df, x="Test Accuracy (%)", y="Model", palette="viridis", ax=axes[0])
-axes[0].set_xlim(70, 95)
+axes[0].set_xlim(60, 92)
 axes[0].set_title("Model Test Doğrulukları (%)")
 for index, row in enumerate(results_df.itertuples()):
     axes[0].text(row._3 + 0.4, index, f"%{row._3:.2f}", va="center", fontweight="bold")
