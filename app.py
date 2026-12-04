@@ -74,7 +74,7 @@ st.markdown(
 
 BASE_DIR = r"D:\Python\YZ"
 MODEL_PATH = os.path.join(BASE_DIR, "best_ai_recommendation_model.joblib")
-DATA_PATH = os.path.join(BASE_DIR, "AI_Usage_Synthetic_13000.csv")
+DATA_PATH = os.path.join(BASE_DIR, "AI_Usage_Synthetic_8500.csv")
 
 @st.cache_resource
 def load_assets():
@@ -93,7 +93,7 @@ try:
     pipeline, le, df, pair_stats = load_assets()
 except Exception as e:
     st.error(
-        f"Model veya 13.000 satırlık veri seti yüklenemedi. "
+        f"Model veya 8.500 satırlık veri seti yüklenemedi. "
         f"Lütfen önce veri_guncelle.py ve model_karsilastirma.py dosyalarını çalıştırın.\nHata: {e}"
     )
     st.stop()
@@ -126,10 +126,19 @@ def build_profile_row(
     user_type_en, gender_en, age, edu_en, tool_name, purpose_en,
     ai_hours, monthly_cost, img_gen, aud_gen, vid_gen
 ):
-    stats = pair_stats.get(
-        (purpose_en, tool_name),
-        {"Productivity_Score": 5.2, "Accuracy_Rating": 3.4, "Satisfaction_Score": 6.0, "Time_Saved_Hours_Per_Week": 5.0}
+    is_media_only_mismatch = (
+        (tool_name == "Midjourney" and purpose_en not in ["Image Generation", "Content Creation"])
+        or (tool_name in ["Sora", "Runway Gen-3"] and purpose_en != "Video Generation")
+        or (tool_name in ["Suno AI", "ElevenLabs"] and purpose_en != "Audio Production")
     )
+
+    fallback_stats = (
+        {"Productivity_Score": 2.4, "Accuracy_Rating": 1.5, "Satisfaction_Score": 2.5, "Time_Saved_Hours_Per_Week": 1.2}
+        if is_media_only_mismatch
+        else {"Productivity_Score": 4.2, "Accuracy_Rating": 2.8, "Satisfaction_Score": 4.5, "Time_Saved_Hours_Per_Week": 3.5}
+    )
+
+    stats = pair_stats.get((purpose_en, tool_name), fallback_stats)
 
     modality_count = int(img_gen == "Yes") + int(aud_gen == "Yes") + int(vid_gen == "Yes")
     usage_factor = np.clip(ai_hours / 2.5, 0.45, 2.2)
@@ -179,8 +188,8 @@ def build_profile_row(
 # Üst Başlık
 st.title("🤖 Yapay Zeka Araç Öneri & Verimlilik Analiz Sistemi")
 st.markdown(
-    "Kullanıcı profilinizi, kullanım amacınızı ve içerik üretim tercihlerinizi belirleyin; "
-    "**13.000 kullanıcı verisiyle** eğitilen yapay zeka modelimiz en uygun aracı analiz etsin."
+    f"Kullanıcı profilinizi, kullanım amacınızı ve içerik üretim tercihlerinizi belirleyin; "
+    f"**{len(df):,} kullanıcı verisiyle** eğitilen yapay zeka modelimiz en uygun aracı analiz etsin."
 )
 st.divider()
 
@@ -200,7 +209,8 @@ edu_tr = st.sidebar.selectbox(
 
 st.sidebar.header("⚙️ Yapay Zeka & İçerik Üretimi")
 
-ai_tool = st.sidebar.selectbox("Değerlendirilecek AI Aracı", sorted(df["AI_Tool"].unique()))
+unique_tools = sorted(df["AI_Tool"].unique())
+ai_tool = st.sidebar.selectbox("Değerlendirilecek AI Aracı", unique_tools)
 purpose_tr = st.sidebar.selectbox("Ana Kullanım Amacı", list(PURPOSE_MAP.keys()))
 purpose_en = PURPOSE_MAP[purpose_tr]
 
@@ -255,13 +265,13 @@ with left_col:
     st.bar_chart(prob_df.set_index("Karar"), color="#1f6feb", height=360)
 
 with right_col:
-    st.subheader("🧠 Akıllı Öneri Ajanı: 13 AI Aracı Simülasyonu")
+    st.subheader(f"🧠 Akıllı Öneri Ajanı: {len(unique_tools)} AI Aracı Simülasyonu")
     st.caption(f"**{user_type_tr}** profili, **{purpose_tr}** amacı ve **${monthly_cost}/ay** bütçe için tüm araçlar kıyaslandı:")
 
     sim_results = []
     yes_index = list(le.classes_).index("Yes")
 
-    for tool_candidate in sorted(df["AI_Tool"].unique()):
+    for tool_candidate in unique_tools:
         temp_X = build_profile_row(
             user_type_en, GENDER_MAP[gender_tr], age, EDU_MAP[edu_tr],
             tool_candidate, purpose_en, ai_hours, monthly_cost, use_img, use_aud, use_vid
@@ -293,7 +303,7 @@ with right_col:
     st.dataframe(sim_df, use_container_width=True, hide_index=True, height=340)
 
 # Alt Bölüm: Veri Seti İçgörüleri
-with st.expander("📈 Eğitim Veri Seti Özet İstatistikleri (13.000 Kullanıcı)"):
+with st.expander(f"📈 Eğitim Veri Seti Özet İstatistikleri ({len(df):,} Kullanıcı)"):
     c1, c2 = st.columns(2)
     reverse_purpose = {v: k for k, v in PURPOSE_MAP.items()}
     df_tr = df.copy()
@@ -304,6 +314,6 @@ with st.expander("📈 Eğitim Veri Seti Özet İstatistikleri (13.000 Kullanıc
         purpose_stats = df_tr.groupby("Kullanım Amacı")["Time_Saved_Hours_Per_Week"].mean().sort_values(ascending=False)
         st.bar_chart(purpose_stats, color="#0ea5e9")
     with c2:
-        st.write("**13 AI Aracına Göre Ortalama Verimlilik Skoru (10 Üzerinden)**")
+        st.write(f"**{len(unique_tools)} AI Aracına Göre Ortalama Verimlilik Skoru (10 Üzerinden)**")
         tool_stats = df_tr.groupby("AI_Tool")["Productivity_Score"].mean().sort_values(ascending=False)
         st.bar_chart(tool_stats, color="#10b981")
