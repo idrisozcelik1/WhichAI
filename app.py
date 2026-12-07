@@ -502,6 +502,82 @@ st.divider()
 
 
 # ==========================================================
+# TAM GENİŞLİK: AJAN ÖNERİSİ
+# ==========================================================
+
+sim_results = []
+
+yes_index = list(le.classes_).index("Yes")
+
+# Bütün AI araçlarını aynı kullanıcı profiliyle değerlendir
+for tool_candidate in unique_tools:
+
+    temp_X = build_profile_row(
+        user_type_en,
+        GENDER_MAP[gender_tr],
+        age,
+        EDU_MAP[edu_tr],
+        tool_candidate,
+        purpose_en,
+        ai_hours,
+        monthly_cost,
+        use_img,
+        use_aud,
+        use_vid
+    )
+
+    yes_prob = (
+        pipeline.predict_proba(temp_X)[0][yes_index]
+        * 100
+    )
+
+    sim_results.append({
+        "Yapay Zeka Aracı": tool_candidate,
+        "Tavsiye Olasılığı (%)": round(yes_prob, 1),
+        "Verimlilik (/10)": temp_X[
+            "Productivity_Score"
+        ].values[0]
+    })
+
+
+# Tavsiye olasılığına göre büyükten küçüğe sırala
+sim_df = (
+    pd.DataFrame(sim_results)
+    .sort_values(
+        by="Tavsiye Olasılığı (%)",
+        ascending=False
+    )
+    .reset_index(drop=True)
+)
+
+
+# İlk üç aracı belirle
+top_three = sim_df.head(3)
+
+best_tool = sim_df.iloc[0]["Yapay Zeka Aracı"]
+best_tool_prob = sim_df.iloc[0]["Tavsiye Olasılığı (%)"]
+
+st.subheader("💡 Ajan Önerisi")
+
+if best_tool != ai_tool:
+    st.info(
+        f"**{purpose_tr}** amacınız ve **${monthly_cost}** "
+        f"bütçeniz için **{ai_tool}** yerine "
+        f"**{best_tool}** kullanmanız önerilir. "
+        f"Tavsiye olasılığı: **%{best_tool_prob:.1f}**"
+    )
+else:
+    st.success(
+        f"**{ai_tool}**, mevcut profiliniz ve "
+        f"**{purpose_tr}** amacınız için en yüksek "
+        f"tavsiye olasılığına sahip araçtır. "
+        f"(%{best_tool_prob:.1f})"
+    )
+
+st.divider()
+
+
+# ==========================================================
 # ORTA BÖLÜM: OLASILIK GRAFİĞİ VE AKILLI ÖNERİ AJANI
 # ==========================================================
 
@@ -551,54 +627,7 @@ with right_col:
         f"ve **${monthly_cost}/ay** bütçe için araç sıralaması:"
     )
 
-    sim_results = []
 
-    yes_index = list(le.classes_).index("Yes")
-
-    # Bütün AI araçlarını aynı kullanıcı profiliyle değerlendir
-    for tool_candidate in unique_tools:
-
-        temp_X = build_profile_row(
-            user_type_en,
-            GENDER_MAP[gender_tr],
-            age,
-            EDU_MAP[edu_tr],
-            tool_candidate,
-            purpose_en,
-            ai_hours,
-            monthly_cost,
-            use_img,
-            use_aud,
-            use_vid
-        )
-
-        yes_prob = (
-            pipeline.predict_proba(temp_X)[0][yes_index]
-            * 100
-        )
-
-        sim_results.append({
-            "Yapay Zeka Aracı": tool_candidate,
-            "Tavsiye Olasılığı (%)": round(yes_prob, 1),
-            "Verimlilik (/10)": temp_X[
-                "Productivity_Score"
-            ].values[0]
-        })
-
-
-    # Tavsiye olasılığına göre büyükten küçüğe sırala
-    sim_df = (
-        pd.DataFrame(sim_results)
-        .sort_values(
-            by="Tavsiye Olasılığı (%)",
-            ascending=False
-        )
-        .reset_index(drop=True)
-    )
-
-
-    # İlk üç aracı belirle
-    top_three = sim_df.head(3)
 
 
     # ------------------------------------------------------
@@ -718,36 +747,3 @@ with right_col:
             st.info(
                 "Başka alternatif bulunamadı."
             )
-
-
-    # ------------------------------------------------------
-    # AJAN ÖNERİSİ
-    # ------------------------------------------------------
-
-    st.divider()
-
-    best_tool = sim_df.iloc[0]["Yapay Zeka Aracı"]
-
-    best_tool_prob = sim_df.iloc[0][
-        "Tavsiye Olasılığı (%)"
-    ]
-
-    st.markdown("### 💡 Ajan Önerisi")
-
-    if best_tool != ai_tool:
-
-        st.info(
-            f"**{purpose_tr}** amacınız ve **${monthly_cost}** "
-            f"bütçeniz için **{ai_tool}** yerine "
-            f"**{best_tool}** kullanmanız önerilir. "
-            f"Tavsiye olasılığı: **%{best_tool_prob:.1f}**"
-        )
-
-    else:
-
-        st.success(
-            f"**{ai_tool}**, mevcut profiliniz ve "
-            f"**{purpose_tr}** amacınız için en yüksek "
-            f"tavsiye olasılığına sahip araçtır. "
-            f"(%{best_tool_prob:.1f})"
-        )
