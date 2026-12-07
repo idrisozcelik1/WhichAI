@@ -79,7 +79,7 @@ st.markdown(
 
 
 # Dosya Yolları
-BASE_DIR = r"D:\Python\YZ"
+BASE_DIR = r"D:\Python\whichAI"
 
 MODEL_PATH = os.path.join(
     BASE_DIR,

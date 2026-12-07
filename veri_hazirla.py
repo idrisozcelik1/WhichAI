@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 
 # Proje dizini
-BASE_DIR = r"D:\Python\YZ"
+BASE_DIR = r"D:\Python\whichAI"
 INPUT_FILE = os.path.join(BASE_DIR, "AI_Usage_and_Impact_on_Students_and_Professionals.csv")
 CLEAN_FILE = os.path.join(BASE_DIR, "AI_Usage_Cleaned_Base_288.csv")
 SYNTH_FILE = os.path.join(BASE_DIR, "AI_Usage_Synthetic_8500.csv")

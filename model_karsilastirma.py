@@ -29,7 +29,7 @@ from sklearn.neural_network import MLPClassifier
 warnings.filterwarnings("ignore")
 
 # 1. DİZİN VE DOSYA YOLLARI
-BASE_DIR = r"D:\Python\YZ"
+BASE_DIR = r"D:\Python\whichAI"
 DATA_PATH = os.path.join(BASE_DIR, "AI_Usage_Synthetic_8500.csv")
 df = pd.read_csv(DATA_PATH)
 
