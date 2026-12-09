@@ -5,9 +5,9 @@ import pandas as pd
 
 # Proje dizini
 BASE_DIR = r"D:\Python\whichAI"
-INPUT_FILE = os.path.join(BASE_DIR, "AI_Usage_and_Impact_on_Students_and_Professionals.csv")
-CLEAN_FILE = os.path.join(BASE_DIR, "AI_Usage_Cleaned_Base_288.csv")
-SYNTH_FILE = os.path.join(BASE_DIR, "AI_Usage_Synthetic_8500.csv")
+INPUT_FILE = os.path.join(BASE_DIR, "DirtyReal-Dataset.csv")
+CLEAN_FILE = os.path.join(BASE_DIR, "FirstClean-Dataset.csv")
+SYNTH_FILE = os.path.join(BASE_DIR, "Dataset-8.500.csv")
 
 # 1. Ham veriyi oku ve 12 mükerrer satırı temizle
 raw = pd.read_csv(INPUT_FILE)
