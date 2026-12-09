@@ -3,8 +3,8 @@ import numpy as np
 import pandas as pd
 
 BASE_DIR = r"D:\Python\whichAI"
-CLEAN_FILE = os.path.join(BASE_DIR, "AI_Usage_Cleaned_Base_288.csv")
-SYNTH_FILE = os.path.join(BASE_DIR, "AI_Usage_Synthetic_8500.csv")
+CLEAN_FILE = os.path.join(BASE_DIR, "FirstClean-Dataset.csv")
+SYNTH_FILE = os.path.join(BASE_DIR, "Dataset-8.500.csv")
 
 df_base = pd.read_csv(CLEAN_FILE)
 np.random.seed(42)

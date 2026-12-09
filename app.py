@@ -88,7 +88,7 @@ MODEL_PATH = os.path.join(
 
 DATA_PATH = os.path.join(
     BASE_DIR,
-    "AI_Usage_Synthetic_8500.csv"
+    "Dataset-8.500.csv"
 )
 
 
@@ -475,7 +475,8 @@ prob_dict = dict(
 # ÜST METRİK KARTLARI
 # ==========================================================
 
-col1, col2, col3 = st.columns(3)
+
+col1, col2 = st.columns(2)
 
 label_tr = {
     "Yes": "Uygun / Tavsiye Edilir ✅",
@@ -493,12 +494,8 @@ col2.metric(
     f"%{prob_dict['Yes'] * 100:.1f}"
 )
 
-col3.metric(
-    "Beklenen Verimlilik",
-    f"{X_input['Productivity_Score'].values[0]:.1f} / 10"
-)
-
 st.divider()
+
 
 
 # ==========================================================
